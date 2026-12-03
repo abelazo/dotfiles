@@ -38,7 +38,7 @@ if [ "${subnets}" == "true" ]; then
       [
         .[] | {
           cidr: .CidrBlock,
-          name: (([(.Tags // [])[] | select(.Key == "Name").Value] | first // ""),
+          name: (([(.Tags // [])[] | select(.Key == "Name").Value] | first // "")),
           available_ips: .AvailableIpAddressCount
         }
       ]
