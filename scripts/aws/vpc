@@ -25,18 +25,20 @@ if [ "${subnets}" == "true" ]; then
 
   filtered_subnets=$(jq '.Subnets' <<<"${subnets}")
   if [[ "${filter}" != "" ]]; then
-    filtered_subnets=$(jq -r --arg FILTER "${filter}" '
-      [ .Subnets[]
-        | select((.Tags[] | select(.Key == "Name").Value) | contains($FILTER))
+    filtered_subnets=$(jq --arg FILTER "${filter}" '
+      [
+        .Subnets[]
+        | select(([(.Tags // [])[] | select(.Key == "Name").Value] | first // "") | contains($FILTER))
       ]
     ' <<<"${subnets}")
   fi
 
   if [ "${output}" == "json" ]; then
-    jq -r '
-      [ .[] | {
+    jq '
+      [
+        .[] | {
           cidr: .CidrBlock,
-          name: (.Tags[] | select(.Key == "Name").Value),
+          name: (([(.Tags // [])[] | select(.Key == "Name").Value] | first // ""),
           available_ips: .AvailableIpAddressCount
         }
       ]
@@ -46,10 +48,11 @@ if [ "${subnets}" == "true" ]; then
       .[]
       | (.CidrBlock | split("/")[1] | tonumber) as $prefix
       | (pow(2; 32 - $prefix) - 5) as $total
+      | (([(.Tags // [])[] | select(.Key == "Name").Value] | first // "")) as $name
       | (if (.AvailableIpAddressCount / $total) < 0.25 then "⚠️  " else "" end) as $warn
       | [
           .CidrBlock,
-          (.Tags[] | select(.Key == "Name").Value),
+          $name,
           $warn + (.AvailableIpAddressCount | tostring)
         ]
       | @csv
