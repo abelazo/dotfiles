@@ -43,6 +43,7 @@ log::header "${action} in ${work_dir}"
 
 skip_dirs=(
   .config
+  .data
   .terraform
   .terragrunt-cache
   .cache
